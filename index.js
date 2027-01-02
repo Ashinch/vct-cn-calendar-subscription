@@ -133,7 +133,7 @@ async function fetchAllGames() {
     // 使用 bMatchId 去重
     const gameMap = new Map();
     for (const game of allGames) {
-        const key = game.bMatchId || `${game.matchDate}_${game.teamA?.teamSpName}_${game.teamB?.teamSpName}`;
+        const key = matchKey(game);
         if (!gameMap.has(key)) {
             gameMap.set(key, game);
         }
@@ -144,9 +144,13 @@ async function fetchAllGames() {
     return uniqueGames;
 }
 
+// 去重和日历 UID 使用同一标识，避免比分或赛程更新时生成新事件。
+function matchKey(game) {
+    if (game.bMatchId) return String(game.bMatchId);
+    return `${game.matchDate}_${game.teamA?.teamSpName}_${game.teamB?.teamSpName}`;
+}
 
 /**
- *
  * @param {{}[]} games
  */
 function packageGames(games, hasAlarm, calName) {
@@ -163,6 +167,7 @@ function packageGames(games, hasAlarm, calName) {
             gameName += ` - ${game.scoreA} : ${game.scoreB}`;
         }
         return {
+            uid: `vct-cn-${encodeURIComponent(matchKey(game))}@ashinch.github.io`,
             title: gameName,
             description: `${game.secondLevelGameName} ${game.bMatchName} ${game.matchFormat}`,
             start: [gameDate.getFullYear(), gameDate.getMonth() + 1, gameDate.getDate(), gameDate.getHours(), gameDate.getMinutes()],
@@ -210,4 +215,8 @@ async function main() {
     }
 }
 
-main();
+if (require.main === module) {
+    main();
+}
+
+module.exports = { packageGames };
